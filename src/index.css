@@ -1,40 +1,193 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ========================================
+   COGNISTREAM - GLOBAL THEME
+======================================== */
+
 :root {
   font-family: 'Inter', sans-serif;
-  color: #e5e7eb;
+  color: #e2e8f0;
   background: #090e1a;
+
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --bg-primary: #090e1a;
+  --bg-card: #111a2d;
+  --bg-card-hover: #162238;
+  --border-color: #22304a;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+
+  --accent-blue: #3b82f6;
+  --accent-cyan: #22d3ee;
+  --accent-green: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-red: #fb7185;
 }
+
+/* ========================================
+   BASE RESET
+======================================== */
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-}
-
-button {
-  cursor: pointer;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
 }
 
 #root {
   min-height: 100vh;
 }
-/* CogniStream chart styling */
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+::selection {
+  background: rgba(59, 130, 246, 0.35);
+  color: #ffffff;
+}
+
+/* ========================================
+   SCROLLBAR
+======================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090e1a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
+}
+
+p {
+  color: #cbd5e1;
+}
+
+small {
+  color: var(--text-secondary);
+}
+
+/* ========================================
+   CARDS AND PANELS
+======================================== */
+
+[class*="Card"] {
+  border-color: var(--border-color);
+}
+
+.tremor-Card-root {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.tremor-Card-root:hover {
+  border-color: #344665 !important;
+  background: var(--bg-card-hover) !important;
+}
+
+/* ========================================
+   BUTTONS
+======================================== */
+
+button {
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 3px;
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+/* ========================================
+   INPUTS AND SELECT MENUS
+======================================== */
+
+select,
+input {
+  font-family: inherit;
+}
+
+select {
+  background-color: #1e293b;
+  color: #f1f5f9;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+select:hover {
+  border-color: #3b82f6;
+}
+
+/* ========================================
+   CHART STYLING
+======================================== */
 
 .recharts-cartesian-axis-tick-value {
   fill: #cbd5e1 !important;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
 }
 
 .recharts-cartesian-axis-line,
@@ -42,18 +195,111 @@ button {
   stroke: #334155 !important;
 }
 
+.recharts-cartesian-grid-vertical line {
+  stroke: transparent !important;
+}
+
 /* Bar chart */
+
 .recharts-bar-rectangle {
   fill: #3b82f6 !important;
+  transition: opacity 0.2s ease;
+}
+
+.recharts-bar-rectangle:hover {
+  opacity: 0.8;
 }
 
 /* Donut chart colours */
+
 .recharts-pie-sector:nth-of-type(1) {
   fill: #f59e0b !important;
-  stroke: #0f172a !important;
+  stroke: #111a2d !important;
 }
 
 .recharts-pie-sector:nth-of-type(2) {
   fill: #f43f5e !important;
-  stroke: #0f172a !important;
+  stroke: #111a2d !important;
+}
+
+/* Chart tooltip */
+
+.recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.recharts-default-tooltip {
+  background: #162238 !important;
+  border: 1px solid #334155 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.recharts-tooltip-label {
+  color: #f1f5f9 !important;
+}
+
+/* ========================================
+   TABLE STYLING
+======================================== */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+td {
+  color: #e2e8f0;
+}
+
+tr {
+  transition: background-color 0.2s ease;
+}
+
+/* ========================================
+   ACCESSIBILITY AND POLISH
+======================================== */
+
+a {
+  color: #60a5fa;
+  text-decoration: none;
+}
+
+a:hover {
+  color: #93c5fd;
+}
+
+:focus-visible {
+  scroll-margin: 20px;
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* ========================================
+   RESPONSIVE BASE STYLING
+======================================== */
+
+@media (max-width: 768px) {
+  body {
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+  }
 }

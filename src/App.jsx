@@ -213,6 +213,143 @@ function App() {
       ]
     : [];
 
+  // Export all developer analytics as CSV
+  const exportCSV = () => {
+    const headers = [
+      "Developer ID",
+      "Total Events",
+      "Coding Events",
+      "Coding Minutes",
+      "Slack Messages",
+      "Meeting Events",
+      "Commits",
+      "Code Reviews",
+      "CI Alerts",
+      "Break Events",
+      "Context Switches",
+      "Cognitive Load Indicator",
+      "Load Category",
+      "Potential Flow Blocks",
+      "Flow Coding Minutes",
+    ];
+
+    const rows = developers.map((dev) => [
+      dev.developer_id,
+      dev.total_events,
+      dev.coding_events,
+      dev.coding_minutes,
+      dev.slack_messages,
+      dev.meeting_events,
+      dev.commits,
+      dev.code_reviews,
+      dev.ci_alerts,
+      dev.break_events,
+      dev.context_switches,
+      dev.cognitive_load_indicator,
+      dev.load_category,
+      dev.potential_flow_blocks,
+      dev.flow_coding_minutes,
+    ]);
+
+    const csvContent = [
+      headers.join(","),
+      ...rows.map((row) =>
+        row
+          .map((value) =>
+            `"${String(value ?? "").replace(/"/g, '""')}"`
+          )
+          .join(",")
+      ),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "CogniStream_Developer_Analytics.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  // Export the selected developer's analytics as a separate CSV
+  const exportSelectedDeveloperCSV = () => {
+    if (!selectedDeveloperData) return;
+
+    const headers = [
+      "Developer ID",
+      "Total Events",
+      "Coding Events",
+      "Coding Minutes",
+      "Slack Messages",
+      "Meeting Events",
+      "Commits",
+      "Code Reviews",
+      "CI Alerts",
+      "Break Events",
+      "Context Switches",
+      "Slack Related Switches",
+      "Meeting Related Switches",
+      "Context Switch Rate",
+      "Cognitive Load Indicator",
+      "Load Category",
+      "Potential Flow Blocks",
+      "Flow Coding Minutes",
+      "Flow Block Rate",
+    ];
+
+    const values = [
+      selectedDeveloperData.developer_id,
+      selectedDeveloperData.total_events,
+      selectedDeveloperData.coding_events,
+      selectedDeveloperData.coding_minutes,
+      selectedDeveloperData.slack_messages,
+      selectedDeveloperData.meeting_events,
+      selectedDeveloperData.commits,
+      selectedDeveloperData.code_reviews,
+      selectedDeveloperData.ci_alerts,
+      selectedDeveloperData.break_events,
+      selectedDeveloperData.context_switches,
+      selectedDeveloperData.slack_related_switches,
+      selectedDeveloperData.meeting_related_switches,
+      selectedDeveloperData.context_switch_rate,
+      selectedDeveloperData.cognitive_load_indicator,
+      selectedDeveloperData.load_category,
+      selectedDeveloperData.potential_flow_blocks,
+      selectedDeveloperData.flow_coding_minutes,
+      selectedDeveloperData.flow_block_rate,
+    ];
+
+    const escapeCSVValue = (value) =>
+      `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const csvContent = [
+      headers.map(escapeCSVValue).join(","),
+      values.map(escapeCSVValue).join(","),
+    ].join("\n");
+
+    const blob = new Blob([csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `CogniStream_${selectedDeveloperData.developer_id}_Report.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   // Loading screen
   if (loading) {
     return (
@@ -258,10 +395,83 @@ function App() {
           </p>
         </div>
 
-        <Badge color="emerald" size="lg">
-          API Connected · {developers.length} Developers
-        </Badge>
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge color="emerald" size="lg">
+            API Connected · {developers.length} Developers
+          </Badge>
+
+          <button
+            onClick={exportCSV}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500"
+          >
+            Download CSV Report
+          </button>
+        </div>
       </header>
+
+      {/* Project Overview */}
+      <section className="mb-8">
+        <Card className="bg-slate-900 ring-1 ring-slate-800">
+          <div className="flex flex-col gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+                Project Overview
+              </p>
+
+              <Title className="mt-2">
+                Understanding developer work patterns
+              </Title>
+
+              <Text className="mt-2">
+                CogniStream analyses simulated developer activity to highlight
+                coding patterns, potential focus periods, activity transitions,
+                and an experimental cognitive-load indicator.
+              </Text>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
+              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
+                <p className="text-sm font-semibold text-cyan-300">
+                  1. Activity data
+                </p>
+
+                <Text className="mt-2">
+                  Examines coding, commits, Slack messages, meetings, code reviews,
+                  CI alerts, and breaks.
+                </Text>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
+                <p className="text-sm font-semibold text-cyan-300">
+                  2. Pattern analysis
+                </p>
+
+                <Text className="mt-2">
+                  Calculates activity metrics, context transitions, potential
+                  flow blocks, and relative load indicators.
+                </Text>
+              </div>
+
+              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
+                <p className="text-sm font-semibold text-cyan-300">
+                  3. Dashboard insights
+                </p>
+
+                <Text className="mt-2">
+                  Presents team-level summaries, developer comparisons,
+                  visual breakdowns, and downloadable analytics.
+                </Text>
+              </div>
+            </div>
+
+            <Text className="mt-1 text-xs text-slate-500">
+              The current dataset is simulated. Flow blocks and cognitive-load
+              values are analytical proxies, not direct or validated measurements
+              of a person's mental state or productivity.
+            </Text>
+          </div>
+        </Card>
+      </section>
 
       {/* Overall KPI Cards */}
       <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -298,6 +508,7 @@ function App() {
       <section className="mb-8">
         <Card className="bg-slate-900 ring-1 ring-slate-800">
           <Title>Developer Selection</Title>
+
           <Text>
             Select developers for individual analysis and comparison
           </Text>
@@ -363,9 +574,19 @@ function App() {
       {/* Individual Developer Analytics */}
       {selectedDeveloperData && (
         <section className="mb-8">
-          <Title className="mb-4">
-            Individual Performance: {selectedDeveloperData.developer_id}
-          </Title>
+
+          <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <Title>
+              Individual Performance: {selectedDeveloperData.developer_id}
+            </Title>
+
+            <button
+              onClick={exportSelectedDeveloperCSV}
+              className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
+            >
+              Download {selectedDeveloperData.developer_id} Report
+            </button>
+          </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
