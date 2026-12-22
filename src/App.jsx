@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Card,
   Metric,
@@ -18,20 +18,20 @@ function App() {
   const [selectedDeveloper, setSelectedDeveloper] = useState("");
   const [comparisonDeveloper, setComparisonDeveloper] = useState("");
 
-  // Fetch developer data from FastAPI
   useEffect(() => {
     async function fetchDevelopers() {
       try {
         const response = await fetch(`${API_URL}/api/developers`);
 
         if (!response.ok) {
-          throw new Error("Unable to load developer data");
+          throw new Error("Unable to load developer analytics.");
         }
 
         const data = await response.json();
+        const records = data.developers || [];
 
-        setDevelopers(data.developers);
-        setSelectedDeveloper(data.developers[0]?.developer_id || "");
+        setDevelopers(records);
+        setSelectedDeveloper(records[0]?.developer_id || "");
       } catch (err) {
         setError(err.message);
       } finally {
@@ -42,126 +42,98 @@ function App() {
     fetchDevelopers();
   }, []);
 
-  // Overall KPI calculations
+  const selectedDeveloperData = developers.find(
+    (dev) => dev.developer_id === selectedDeveloper
+  );
+
+  const comparisonDeveloperData = developers.find(
+    (dev) => dev.developer_id === comparisonDeveloper
+  );
+
+  // Team KPI calculations
   const totalEvents = developers.reduce(
-    (sum, dev) => sum + dev.total_events,
+    (sum, dev) => sum + Number(dev.total_events || 0),
     0
   );
 
   const totalCodingMinutes = developers.reduce(
-    (sum, dev) => sum + dev.coding_minutes,
+    (sum, dev) => sum + Number(dev.coding_minutes || 0),
     0
   );
 
   const totalFlowBlocks = developers.reduce(
-    (sum, dev) => sum + dev.potential_flow_blocks,
+    (sum, dev) => sum + Number(dev.potential_flow_blocks || 0),
     0
   );
 
   const averageLoad = developers.length
     ? (
         developers.reduce(
-          (sum, dev) => sum + dev.cognitive_load_indicator,
+          (sum, dev) =>
+            sum + Number(dev.cognitive_load_indicator || 0),
           0
         ) / developers.length
       ).toFixed(1)
-    : 0;
+    : "0.0";
 
-  // Context switching chart data
+  // Context switching chart
   const contextData = developers.map((dev) => ({
     developer: dev.developer_id,
-    "Context Switches": dev.context_switches,
+    "Context Switches": Number(dev.context_switches || 0),
   }));
 
-  // Rank developers by coding minutes
-  const rankedDevelopers = [...developers].sort(
-    (a, b) => b.coding_minutes - a.coding_minutes
-  );
-
   // Cognitive load distribution
-  const loadData = developers.reduce((acc, dev) => {
-    const existing = acc.find(
-      (item) => item.category === dev.load_category
-    );
+  const loadData = ["High", "Moderate", "Low"]
+    .map((category) => ({
+      category,
+      count: developers.filter(
+        (dev) => dev.load_category === category
+      ).length,
+    }))
+    .filter((item) => item.count > 0);
 
-    if (existing) {
-      existing.count += 1;
-    } else {
-      acc.push({
-        category: dev.load_category,
-        count: 1,
-      });
-    }
-
-    return acc;
-  }, []);
-
-  // Selected developer data
-  const selectedDeveloperData = developers.find(
-    (dev) => dev.developer_id === selectedDeveloper
+  // Developer ranking
+  const rankedDevelopers = [...developers].sort(
+    (a, b) =>
+      Number(b.coding_minutes || 0) -
+      Number(a.coding_minutes || 0)
   );
 
-  // Comparison developer data
-  const comparisonDeveloperData = developers.find(
-    (dev) => dev.developer_id === comparisonDeveloper
-  );
-
-  // Selected developer activity breakdown
+  // Individual activity breakdown
   const developerActivityData = selectedDeveloperData
     ? [
-        { activity: "Coding", count: selectedDeveloperData.coding_events },
-        { activity: "Slack", count: selectedDeveloperData.slack_messages },
-        { activity: "Meetings", count: selectedDeveloperData.meeting_events },
-        { activity: "Commits", count: selectedDeveloperData.commits },
-        { activity: "Code Reviews", count: selectedDeveloperData.code_reviews },
-        { activity: "CI Alerts", count: selectedDeveloperData.ci_alerts },
-        { activity: "Breaks", count: selectedDeveloperData.break_events },
+        {
+          activity: "Coding",
+          count: Number(selectedDeveloperData.coding_events || 0),
+        },
+        {
+          activity: "Slack",
+          count: Number(selectedDeveloperData.slack_messages || 0),
+        },
+        {
+          activity: "Meetings",
+          count: Number(selectedDeveloperData.meeting_events || 0),
+        },
+        {
+          activity: "Commits",
+          count: Number(selectedDeveloperData.commits || 0),
+        },
+        {
+          activity: "Code Reviews",
+          count: Number(selectedDeveloperData.code_reviews || 0),
+        },
+        {
+          activity: "CI Alerts",
+          count: Number(selectedDeveloperData.ci_alerts || 0),
+        },
+        {
+          activity: "Breaks",
+          count: Number(selectedDeveloperData.break_events || 0),
+        },
       ]
     : [];
 
-  // Developer comparison metrics
-  const comparisonMetrics = [
-    {
-      metric: "Coding Minutes",
-      first: selectedDeveloperData?.coding_minutes ?? 0,
-      second: comparisonDeveloperData?.coding_minutes ?? 0,
-    },
-    {
-      metric: "Context Switches",
-      first: selectedDeveloperData?.context_switches ?? 0,
-      second: comparisonDeveloperData?.context_switches ?? 0,
-    },
-    {
-      metric: "Flow Blocks",
-      first: selectedDeveloperData?.potential_flow_blocks ?? 0,
-      second: comparisonDeveloperData?.potential_flow_blocks ?? 0,
-    },
-    {
-      metric: "Cognitive Load",
-      first: selectedDeveloperData?.cognitive_load_indicator ?? 0,
-      second: comparisonDeveloperData?.cognitive_load_indicator ?? 0,
-    },
-  ];
-
-  // Normalize comparison metrics
-  const comparisonChartData =
-    selectedDeveloperData && comparisonDeveloperData
-      ? comparisonMetrics.map((item) => {
-          const maximum = Math.max(item.first, item.second);
-
-          return {
-            metric: item.metric,
-            [selectedDeveloper]: maximum
-              ? Number(((item.first / maximum) * 100).toFixed(1))
-              : 0,
-            [comparisonDeveloper]: maximum
-              ? Number(((item.second / maximum) * 100).toFixed(1))
-              : 0,
-          };
-        })
-      : [];
-
-  // Generate developer insights
+  // Individual insights
   const developerInsights = selectedDeveloperData
     ? [
         {
@@ -213,51 +185,61 @@ function App() {
       ]
     : [];
 
-  // Export all developer analytics as CSV
-  const exportCSV = () => {
-    const headers = [
-      "Developer ID",
-      "Total Events",
-      "Coding Events",
-      "Coding Minutes",
-      "Slack Messages",
-      "Meeting Events",
-      "Commits",
-      "Code Reviews",
-      "CI Alerts",
-      "Break Events",
-      "Context Switches",
-      "Cognitive Load Indicator",
-      "Load Category",
-      "Potential Flow Blocks",
-      "Flow Coding Minutes",
-    ];
+  // Comparison chart: each metric normalized independently
+  const comparisonMetrics = [
+    {
+      metric: "Coding Minutes",
+      first: Number(selectedDeveloperData?.coding_minutes || 0),
+      second: Number(comparisonDeveloperData?.coding_minutes || 0),
+    },
+    {
+      metric: "Context Switches",
+      first: Number(selectedDeveloperData?.context_switches || 0),
+      second: Number(comparisonDeveloperData?.context_switches || 0),
+    },
+    {
+      metric: "Flow Blocks",
+      first: Number(selectedDeveloperData?.potential_flow_blocks || 0),
+      second: Number(comparisonDeveloperData?.potential_flow_blocks || 0),
+    },
+    {
+      metric: "Cognitive Load",
+      first: Number(selectedDeveloperData?.cognitive_load_indicator || 0),
+      second: Number(comparisonDeveloperData?.cognitive_load_indicator || 0),
+    },
+  ];
 
-    const rows = developers.map((dev) => [
-      dev.developer_id,
-      dev.total_events,
-      dev.coding_events,
-      dev.coding_minutes,
-      dev.slack_messages,
-      dev.meeting_events,
-      dev.commits,
-      dev.code_reviews,
-      dev.ci_alerts,
-      dev.break_events,
-      dev.context_switches,
-      dev.cognitive_load_indicator,
-      dev.load_category,
-      dev.potential_flow_blocks,
-      dev.flow_coding_minutes,
-    ]);
+  const comparisonChartData =
+    selectedDeveloperData && comparisonDeveloperData
+      ? comparisonMetrics.map((item) => {
+          const maximum = Math.max(item.first, item.second);
+
+          return {
+            metric: item.metric,
+            [selectedDeveloper]: maximum
+              ? Number(((item.first / maximum) * 100).toFixed(1))
+              : 0,
+            [comparisonDeveloper]: maximum
+              ? Number(((item.second / maximum) * 100).toFixed(1))
+              : 0,
+          };
+        })
+      : [];
+
+  // CSV export helper
+  const downloadCSV = (rows, filename) => {
+    if (!rows.length) return;
+
+    const headers = Object.keys(rows[0]);
 
     const csvContent = [
       headers.join(","),
       ...rows.map((row) =>
-        row
-          .map((value) =>
-            `"${String(value ?? "").replace(/"/g, '""')}"`
-          )
+        headers
+          .map((header) => {
+            const value = row[header] ?? "";
+            return `"${String(value).replace(/"/g, '""')}"`;
+          })
           .join(",")
       ),
     ].join("\n");
@@ -270,119 +252,64 @@ function App() {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "CogniStream_Developer_Analytics.csv";
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     link.remove();
 
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    URL.revokeObjectURL(url);
   };
 
-  // Export the selected developer's analytics as a separate CSV
-  const exportSelectedDeveloperCSV = () => {
+  const exportCSV = () => {
+    downloadCSV(
+      developers,
+      "CogniStream_Developer_Analytics.csv"
+    );
+  };
+
+  const exportDeveloperCSV = () => {
     if (!selectedDeveloperData) return;
 
-    const headers = [
-      "Developer ID",
-      "Total Events",
-      "Coding Events",
-      "Coding Minutes",
-      "Slack Messages",
-      "Meeting Events",
-      "Commits",
-      "Code Reviews",
-      "CI Alerts",
-      "Break Events",
-      "Context Switches",
-      "Slack Related Switches",
-      "Meeting Related Switches",
-      "Context Switch Rate",
-      "Cognitive Load Indicator",
-      "Load Category",
-      "Potential Flow Blocks",
-      "Flow Coding Minutes",
-      "Flow Block Rate",
-    ];
-
-    const values = [
-      selectedDeveloperData.developer_id,
-      selectedDeveloperData.total_events,
-      selectedDeveloperData.coding_events,
-      selectedDeveloperData.coding_minutes,
-      selectedDeveloperData.slack_messages,
-      selectedDeveloperData.meeting_events,
-      selectedDeveloperData.commits,
-      selectedDeveloperData.code_reviews,
-      selectedDeveloperData.ci_alerts,
-      selectedDeveloperData.break_events,
-      selectedDeveloperData.context_switches,
-      selectedDeveloperData.slack_related_switches,
-      selectedDeveloperData.meeting_related_switches,
-      selectedDeveloperData.context_switch_rate,
-      selectedDeveloperData.cognitive_load_indicator,
-      selectedDeveloperData.load_category,
-      selectedDeveloperData.potential_flow_blocks,
-      selectedDeveloperData.flow_coding_minutes,
-      selectedDeveloperData.flow_block_rate,
-    ];
-
-    const escapeCSVValue = (value) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
-
-    const csvContent = [
-      headers.map(escapeCSVValue).join(","),
-      values.map(escapeCSVValue).join(","),
-    ].join("\n");
-
-    const blob = new Blob([csvContent], {
-      type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `CogniStream_${selectedDeveloperData.developer_id}_Report.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadCSV(
+      [selectedDeveloperData],
+      `CogniStream_${selectedDeveloper}_Report.csv`
+    );
   };
 
   // Loading screen
   if (loading) {
     return (
       <main className="min-h-screen bg-[#090e1a] p-10 text-white">
-        Loading CogniStream analytics...
+        <h1 className="text-2xl font-bold">CogniStream</h1>
+        <p className="mt-4 text-slate-400">
+          Loading developer analytics...
+        </p>
       </main>
     );
   }
 
-  // Error screen
+  // API error screen
   if (error) {
     return (
       <main className="min-h-screen bg-[#090e1a] p-10 text-white">
-        <h1 className="text-xl font-bold">
-          CogniStream API connection error
+        <h1 className="text-2xl font-bold">
+          CogniStream API Connection Error
         </h1>
-
-        <p className="mt-3 text-red-400">{error}</p>
-
+        <p className="mt-4 text-red-400">{error}</p>
         <p className="mt-2 text-slate-400">
-          Check that your FastAPI server is running.
+          Check that your FastAPI backend is running at port 8000.
         </p>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[#090e1a] p-6 text-slate-100 md:p-10">
+    <main className="min-h-screen bg-[#090e1a] p-5 text-slate-100 md:p-8">
 
-      {/* Header */}
-      <header className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+      {/* HEADER */}
+      <header className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-center">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-blue-400">
+          <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-400">
             Developer Intelligence Platform
           </p>
 
@@ -402,132 +329,150 @@ function App() {
 
           <button
             onClick={exportCSV}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500"
+            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
           >
             Download CSV Report
           </button>
         </div>
       </header>
 
-      {/* Project Overview */}
-      <section className="mb-8">
-        <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <div className="flex flex-col gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
-                Project Overview
+      {/* PROJECT OVERVIEW */}
+      <section className="mb-8 rounded-xl border border-slate-700/70 bg-slate-900/90 p-5 shadow-lg">
+        <p className="text-xs font-bold uppercase tracking-widest text-cyan-400">
+          Project Overview
+        </p>
+
+        <h2 className="mt-2 text-lg font-semibold text-white">
+          Understanding developer work patterns
+        </h2>
+
+        <p className="mt-3 text-sm leading-relaxed text-slate-300">
+          CogniStream analyses simulated developer activity to highlight
+          coding patterns, potential focus periods, activity transitions,
+          and an experimental cognitive-load indicator.
+        </p>
+
+        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {[
+            {
+              number: "01",
+              title: "Activity Data",
+              description:
+                "Examines coding, commits, Slack messages, meetings, code reviews, CI alerts, and breaks.",
+            },
+            {
+              number: "02",
+              title: "Pattern Analysis",
+              description:
+                "Calculates activity metrics, context transitions, potential flow blocks, and relative load indicators.",
+            },
+            {
+              number: "03",
+              title: "Dashboard Insights",
+              description:
+                "Presents team summaries, developer comparisons, visual breakdowns, and downloadable analytics.",
+            },
+          ].map((item) => (
+            <div
+              key={item.number}
+              className="rounded-lg border border-slate-700/50 bg-slate-800/70 p-4"
+            >
+              <p className="text-sm font-bold text-cyan-400">
+                {item.number}. {item.title}
               </p>
-
-              <Title className="mt-2">
-                Understanding developer work patterns
-              </Title>
-
-              <Text className="mt-2">
-                CogniStream analyses simulated developer activity to highlight
-                coding patterns, potential focus periods, activity transitions,
-                and an experimental cognitive-load indicator.
-              </Text>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                {item.description}
+              </p>
             </div>
+          ))}
+        </div>
 
-            <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-3">
-              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
-                <p className="text-sm font-semibold text-cyan-300">
-                  1. Activity data
-                </p>
-
-                <Text className="mt-2">
-                  Examines coding, commits, Slack messages, meetings, code reviews,
-                  CI alerts, and breaks.
-                </Text>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
-                <p className="text-sm font-semibold text-cyan-300">
-                  2. Pattern analysis
-                </p>
-
-                <Text className="mt-2">
-                  Calculates activity metrics, context transitions, potential
-                  flow blocks, and relative load indicators.
-                </Text>
-              </div>
-
-              <div className="rounded-xl border border-slate-800 bg-slate-800/50 p-4">
-                <p className="text-sm font-semibold text-cyan-300">
-                  3. Dashboard insights
-                </p>
-
-                <Text className="mt-2">
-                  Presents team-level summaries, developer comparisons,
-                  visual breakdowns, and downloadable analytics.
-                </Text>
-              </div>
-            </div>
-
-            <Text className="mt-1 text-xs text-slate-500">
-              The current dataset is simulated. Flow blocks and cognitive-load
-              values are analytical proxies, not direct or validated measurements
-              of a person's mental state or productivity.
-            </Text>
-          </div>
-        </Card>
+        <p className="mt-4 text-xs leading-relaxed text-slate-500">
+          The current dataset is simulated. Flow blocks and cognitive-load
+          values are analytical proxies, not direct or validated measurements
+          of a person's mental state or productivity.
+        </p>
       </section>
 
-      {/* Overall KPI Cards */}
+      {/* TEAM KPI CARDS */}
       <section className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            title: "Total Activity Events",
+            value: totalEvents,
+            detail: "Across all developers",
+            label: "ACT",
+            color: "border-blue-500",
+            badge: "blue",
+          },
+          {
+            title: "Total Coding Time",
+            value: `${(totalCodingMinutes / 60).toFixed(1)} hrs`,
+            detail: "Recorded coding duration",
+            label: "TIME",
+            color: "border-cyan-500",
+            badge: "cyan",
+          },
+          {
+            title: "Potential Flow Blocks",
+            value: totalFlowBlocks,
+            detail: "At least 90 coding minutes",
+            label: "FLOW",
+            color: "border-emerald-500",
+            badge: "emerald",
+          },
+          {
+            title: "Average Load Indicator",
+            value: `${averageLoad}/100`,
+            detail: "Activity-based proxy",
+            label: "LOAD",
+            color: "border-amber-500",
+            badge: "amber",
+          },
+        ].map((item) => (
+          <Card
+            key={item.title}
+            className={`border-l-4 ${item.color} bg-slate-900 ring-1 ring-slate-800 transition duration-200 hover:-translate-y-1 hover:ring-slate-600`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Text>{item.title}</Text>
+              <Badge color={item.badge}>{item.label}</Badge>
+            </div>
 
-        <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <Text>Total Activity Events</Text>
-          <Metric className="text-white">{totalEvents}</Metric>
-          <Text>Across all developers</Text>
-        </Card>
+            <Metric className="mt-3 text-white">
+              {item.value}
+            </Metric>
 
-        <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <Text>Total Coding Time</Text>
-          <Metric className="text-white">
-            {(totalCodingMinutes / 60).toFixed(1)} hrs
-          </Metric>
-          <Text>Recorded coding minutes</Text>
-        </Card>
-
-        <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <Text>Potential Flow Blocks</Text>
-          <Metric className="text-white">{totalFlowBlocks}</Metric>
-          <Text>At least 90 coding minutes</Text>
-        </Card>
-
-        <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <Text>Average Load Indicator</Text>
-          <Metric className="text-white">{averageLoad}/100</Metric>
-          <Text>Activity-based proxy</Text>
-        </Card>
-
+            <Text className="mt-2">{item.detail}</Text>
+          </Card>
+        ))}
       </section>
 
-      {/* Developer Selection */}
+      {/* DEVELOPER SELECTION */}
       <section className="mb-8">
         <Card className="bg-slate-900 ring-1 ring-slate-800">
           <Title>Developer Selection</Title>
-
           <Text>
             Select developers for individual analysis and comparison
           </Text>
 
-          <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2">
-
+          <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
             <div>
-              <Text>Primary Developer</Text>
+              <label className="text-sm text-slate-300">
+                Primary Developer
+              </label>
 
               <select
                 value={selectedDeveloper}
                 onChange={(event) => {
-                  setSelectedDeveloper(event.target.value);
+                  const value = event.target.value;
+                  setSelectedDeveloper(value);
 
-                  if (event.target.value === comparisonDeveloper) {
+                  if (value === comparisonDeveloper) {
                     setComparisonDeveloper("");
                   }
                 }}
-                className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white"
+                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               >
                 {developers.map((dev) => (
                   <option
@@ -541,14 +486,16 @@ function App() {
             </div>
 
             <div>
-              <Text>Comparison Developer</Text>
+              <label className="text-sm text-slate-300">
+                Comparison Developer
+              </label>
 
               <select
                 value={comparisonDeveloper}
                 onChange={(event) =>
                   setComparisonDeveloper(event.target.value)
                 }
-                className="mt-3 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-white"
+                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
               >
                 <option value="">Choose a developer</option>
 
@@ -566,210 +513,263 @@ function App() {
                   ))}
               </select>
             </div>
-
           </div>
         </Card>
       </section>
 
-      {/* Individual Developer Analytics */}
+      {/* INDIVIDUAL PERFORMANCE */}
       {selectedDeveloperData && (
         <section className="mb-8">
-
-          <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <Title>
-              Individual Performance: {selectedDeveloperData.developer_id}
-            </Title>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Title>
+                Individual Performance: {selectedDeveloper}
+              </Title>
+              <Text className="mt-1">
+                Individual developer activity summary
+              </Text>
+            </div>
 
             <button
-              onClick={exportSelectedDeveloperCSV}
-              className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
+              onClick={exportDeveloperCSV}
+              className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-4 py-2.5 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20"
             >
-              Download {selectedDeveloperData.developer_id} Report
+              Download {selectedDeveloper} Report
             </button>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Text>Coding Minutes</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.coding_minutes}
-              </Metric>
-            </Card>
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Text>Context Switches</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.context_switches}
-              </Metric>
-            </Card>
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Text>Potential Flow Blocks</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.potential_flow_blocks}
-              </Metric>
-            </Card>
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Text>Cognitive Load Indicator</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.cognitive_load_indicator.toFixed(2)}
-              </Metric>
-              <Text>{selectedDeveloperData.load_category} Load</Text>
-            </Card>
-
+            {[
+              {
+                title: "Coding Minutes",
+                value: selectedDeveloperData.coding_minutes,
+                detail: "Recorded coding duration",
+                color: "border-blue-500",
+              },
+              {
+                title: "Context Switches",
+                value: selectedDeveloperData.context_switches,
+                detail: "Recorded activity transitions",
+                color: "border-amber-500",
+              },
+              {
+                title: "Potential Flow Blocks",
+                value: selectedDeveloperData.potential_flow_blocks,
+                detail: "Detected using activity rules",
+                color: "border-emerald-500",
+              },
+              {
+                title: "Cognitive Load Indicator",
+                value: Number(
+                  selectedDeveloperData.cognitive_load_indicator
+                ).toFixed(2),
+                detail: `${selectedDeveloperData.load_category} Load · Activity-based proxy`,
+                color: "border-rose-500",
+              },
+            ].map((item) => (
+              <Card
+                key={item.title}
+                className={`border-l-4 ${item.color} bg-slate-900 ring-1 ring-slate-800`}
+              >
+                <Text>{item.title}</Text>
+                <Metric className="mt-2 text-white">
+                  {item.value}
+                </Metric>
+                <Text className="mt-2">{item.detail}</Text>
+              </Card>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Developer Activity Breakdown */}
+      {/* ACTIVITY BREAKDOWN */}
       {selectedDeveloperData && (
         <section className="mb-8">
           <Card className="bg-slate-900 ring-1 ring-slate-800">
-            <Title>
-              Activity Breakdown: {selectedDeveloperData.developer_id}
-            </Title>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <Title>Activity Breakdown</Title>
+                <Text className="mt-1">
+                  Recorded activity distribution for {selectedDeveloper}
+                </Text>
+              </div>
 
-            <Text>Recorded activity by category</Text>
+              <Badge color="blue">DEVELOPER ACTIVITY</Badge>
+            </div>
 
             <BarChart
-              className="mt-6 h-80"
+              className="mt-6 h-72"
               data={developerActivityData}
               index="activity"
               categories={["count"]}
-              colors={["cyan"]}
-              yAxisWidth={45}
+              colors={["blue"]}
+              yAxisWidth={40}
               showLegend={false}
               showAnimation={true}
             />
+
+            <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-slate-800 pt-3">
+              <Text>Activity categories are based on recorded simulated events.</Text>
+              <Text>{selectedDeveloperData.total_events} Total Events</Text>
+            </div>
           </Card>
         </section>
       )}
 
-      {/* Developer Insights and Recommendations */}
+      {/* DEVELOPER INSIGHTS */}
       {selectedDeveloperData && (
         <section className="mb-8">
-          <Title className="mb-2">
-            Developer Insights & Recommendations
-          </Title>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Title>Developer Insights & Recommendations</Title>
+              <Text className="mt-1">
+                Activity-based observations for {selectedDeveloper}
+              </Text>
+            </div>
 
-          <Text className="mb-5">
-            Activity-based observations for {selectedDeveloperData.developer_id}
+            <Badge color="cyan">ANALYTICS INSIGHTS</Badge>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            {developerInsights.map((insight) => {
+              const isWarning = insight.type === "warning";
+              const isPositive = insight.type === "positive";
+
+              const accentColor = isWarning
+                ? "border-amber-500"
+                : isPositive
+                ? "border-emerald-500"
+                : "border-blue-500";
+
+              const badgeColor = isWarning
+                ? "amber"
+                : isPositive
+                ? "emerald"
+                : "blue";
+
+              const statusLabel = isWarning
+                ? "Review Recommended"
+                : isPositive
+                ? "Positive Observation"
+                : "Information";
+
+              return (
+                <Card
+                  key={insight.title}
+                  className={`border border-slate-700/60 border-l-4 ${accentColor} bg-slate-900 shadow-md shadow-black/10 transition duration-200 hover:-translate-y-0.5 hover:border-slate-600`}
+                >
+                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <Title>{insight.title}</Title>
+                    <Badge color={badgeColor}>
+                      {statusLabel}
+                    </Badge>
+                  </div>
+
+                  <Text className="mt-4 leading-relaxed text-slate-300">
+                    {insight.message}
+                  </Text>
+
+                  <div className="mt-4 border-t border-slate-700/60 pt-3">
+                    <Text>Based on recorded developer activity patterns</Text>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+
+          <div className="mt-5 rounded-xl border border-amber-500/20 bg-amber-500/5 p-4">
+            <div className="flex items-start gap-3">
+              <span className="text-lg text-amber-400">ⓘ</span>
+
+              <div>
+                <p className="text-sm font-semibold text-amber-300">
+                  Analytics Interpretation Note
+                </p>
+
+                <p className="mt-1 text-sm leading-relaxed text-slate-400">
+                  Recommendations are rule-based observations from simulated
+                  activity data, not validated assessments of mental state
+                  or individual productivity.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* DEVELOPER COMPARISON */}
+      {selectedDeveloperData && comparisonDeveloperData && (
+        <section className="mb-8">
+          <Title>Developer Comparison</Title>
+
+          <Text className="mb-5 mt-1">
+            Comparing {selectedDeveloper} and {comparisonDeveloper}
           </Text>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
-            {developerInsights.map((insight) => (
+            {[
+              selectedDeveloperData,
+              comparisonDeveloperData,
+            ].map((dev) => (
               <Card
-                key={insight.title}
+                key={dev.developer_id}
                 className="bg-slate-900 ring-1 ring-slate-800"
               >
                 <div className="flex items-center justify-between gap-3">
-                  <Title>{insight.title}</Title>
-
-                  <Badge
-                    color={
-                      insight.type === "warning"
-                        ? "amber"
-                        : insight.type === "positive"
-                        ? "emerald"
-                        : "blue"
-                    }
-                  >
-                    {insight.type === "warning"
-                      ? "Review"
-                      : insight.type === "positive"
-                      ? "Observation"
-                      : "Information"}
-                  </Badge>
+                  <Title>{dev.developer_id}</Title>
+                  <Badge color="blue">Developer Profile</Badge>
                 </div>
 
-                <Text className="mt-3">
-                  {insight.message}
-                </Text>
+                <div className="mt-5 grid grid-cols-2 gap-4">
+                  <div>
+                    <Text>Coding Minutes</Text>
+                    <Metric className="mt-1 text-white">
+                      {dev.coding_minutes}
+                    </Metric>
+                  </div>
+
+                  <div>
+                    <Text>Context Switches</Text>
+                    <Metric className="mt-1 text-white">
+                      {dev.context_switches}
+                    </Metric>
+                  </div>
+
+                  <div>
+                    <Text>Potential Flow Blocks</Text>
+                    <Metric className="mt-1 text-white">
+                      {dev.potential_flow_blocks}
+                    </Metric>
+                  </div>
+
+                  <div>
+                    <Text>Cognitive Load</Text>
+                    <Metric className="mt-1 text-white">
+                      {Number(dev.cognitive_load_indicator).toFixed(2)}
+                    </Metric>
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <Badge
+                    color={
+                      dev.load_category === "High"
+                        ? "rose"
+                        : dev.load_category === "Moderate"
+                        ? "amber"
+                        : "emerald"
+                    }
+                  >
+                    {dev.load_category} Load
+                  </Badge>
+                </div>
               </Card>
             ))}
-
-          </div>
-
-          <Text className="mt-4">
-            Recommendations are rule-based observations from simulated
-            activity data, not validated assessments of mental state
-            or individual productivity.
-          </Text>
-        </section>
-      )}
-
-      {/* Developer Comparison Cards */}
-      {selectedDeveloperData && comparisonDeveloperData && (
-        <section className="mb-8">
-          <Title className="mb-4">Developer Comparison</Title>
-
-          <Text className="mb-5">
-            Comparing {selectedDeveloperData.developer_id} and{" "}
-            {comparisonDeveloperData.developer_id}
-          </Text>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Title>{selectedDeveloperData.developer_id}</Title>
-
-              <Text className="mt-4">Coding Minutes</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.coding_minutes}
-              </Metric>
-
-              <Text className="mt-4">Context Switches</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.context_switches}
-              </Metric>
-
-              <Text className="mt-4">Potential Flow Blocks</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.potential_flow_blocks}
-              </Metric>
-
-              <Text className="mt-4">Cognitive Load Indicator</Text>
-              <Metric className="text-white">
-                {selectedDeveloperData.cognitive_load_indicator.toFixed(2)}
-              </Metric>
-
-              <Text>{selectedDeveloperData.load_category} Load</Text>
-            </Card>
-
-            <Card className="bg-slate-900 ring-1 ring-slate-800">
-              <Title>{comparisonDeveloperData.developer_id}</Title>
-
-              <Text className="mt-4">Coding Minutes</Text>
-              <Metric className="text-white">
-                {comparisonDeveloperData.coding_minutes}
-              </Metric>
-
-              <Text className="mt-4">Context Switches</Text>
-              <Metric className="text-white">
-                {comparisonDeveloperData.context_switches}
-              </Metric>
-
-              <Text className="mt-4">Potential Flow Blocks</Text>
-              <Metric className="text-white">
-                {comparisonDeveloperData.potential_flow_blocks}
-              </Metric>
-
-              <Text className="mt-4">Cognitive Load Indicator</Text>
-              <Metric className="text-white">
-                {comparisonDeveloperData.cognitive_load_indicator.toFixed(2)}
-              </Metric>
-
-              <Text>{comparisonDeveloperData.load_category} Load</Text>
-            </Card>
-
           </div>
         </section>
       )}
 
-      {/* Visual Developer Comparison Chart */}
+      {/* VISUAL COMPARISON CHART */}
       {selectedDeveloperData && comparisonDeveloperData && (
         <section className="mb-8">
           <Card className="bg-slate-900 ring-1 ring-slate-800">
@@ -792,22 +792,29 @@ function App() {
               showAnimation={true}
             />
 
-            <Text>
-              Each metric is independently scaled against the higher
-              value between the two developers. 100 represents the
-              higher value.
+            <Text className="mt-3">
+              Each metric is independently scaled against the higher value
+              between the two developers. 100 represents the higher value.
             </Text>
           </Card>
         </section>
       )}
 
-      {/* Overall Analytics Charts */}
+      {/* TEAM ANALYTICS CHARTS */}
       <section className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-2">
 
-        {/* Context Switching Chart */}
+        {/* Context Switching */}
         <Card className="bg-slate-900 ring-1 ring-slate-800">
-          <Title>Context Switching by Developer</Title>
-          <Text>Recorded activity transitions</Text>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <Title>Context Switching by Developer</Title>
+              <Text className="mt-1">
+                Recorded activity transitions across the team
+              </Text>
+            </div>
+
+            <Badge color="blue">TEAM ACTIVITY</Badge>
+          </div>
 
           <BarChart
             className="mt-6 h-72"
@@ -818,12 +825,19 @@ function App() {
             yAxisWidth={45}
             showLegend={false}
           />
+
+          <Text className="mt-2">
+            Higher values represent more recorded transitions between activity categories.
+          </Text>
         </Card>
 
-        {/* Cognitive Load Distribution */}
+        {/* Cognitive Load */}
         <Card className="bg-slate-900 ring-1 ring-slate-800">
           <Title>Cognitive Load Distribution</Title>
-          <Text>Developers by indicator category</Text>
+
+          <Text className="mt-1">
+            Developers by indicator category
+          </Text>
 
           <DonutChart
             className="mt-6 h-72"
@@ -835,8 +849,7 @@ function App() {
             showLegend={false}
           />
 
-          {/* Custom Legend */}
-          <div className="mt-4 flex flex-wrap justify-center gap-8">
+          <div className="mt-4 flex flex-wrap justify-center gap-6">
             {loadData.map((item) => (
               <div
                 key={item.category}
@@ -859,18 +872,19 @@ function App() {
             ))}
           </div>
         </Card>
-
       </section>
 
-      {/* Developer Performance Table */}
+      {/* DEVELOPER PERFORMANCE TABLE */}
       <section className="mb-8">
         <Card className="bg-slate-900 ring-1 ring-slate-800">
           <Title>Developer Performance Overview</Title>
-          <Text>Ranked by total recorded coding minutes</Text>
+
+          <Text className="mt-1">
+            Ranked by total recorded coding minutes
+          </Text>
 
           <div className="mt-6 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-
+            <table className="w-full min-w-[750px] text-left text-sm">
               <thead className="border-b border-slate-700 text-slate-400">
                 <tr>
                   <th className="p-3">Rank</th>
@@ -887,7 +901,7 @@ function App() {
                 {rankedDevelopers.map((dev, index) => (
                   <tr
                     key={dev.developer_id}
-                    className="border-b border-slate-800 hover:bg-slate-800/50"
+                    className="border-b border-slate-800 transition hover:bg-slate-800/50"
                   >
                     <td className="p-3 font-bold text-blue-400">
                       #{index + 1}
@@ -910,39 +924,44 @@ function App() {
                     </td>
 
                     <td className="p-3">
-                      {dev.cognitive_load_indicator.toFixed(2)}
+                      {Number(dev.cognitive_load_indicator).toFixed(2)}
                     </td>
 
                     <td className="p-3">
-                      <span
-                        className={`rounded-md px-3 py-1 text-xs font-semibold ${
+                      <Badge
+                        color={
                           dev.load_category === "High"
-                            ? "bg-rose-500/15 text-rose-400"
+                            ? "rose"
                             : dev.load_category === "Moderate"
-                            ? "bg-amber-500/15 text-amber-400"
-                            : "bg-emerald-500/15 text-emerald-400"
-                        }`}
+                            ? "amber"
+                            : "emerald"
+                        }
                       >
                         {dev.load_category}
-                      </span>
+                      </Badge>
                     </td>
                   </tr>
                 ))}
               </tbody>
-
             </table>
           </div>
         </Card>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800 pt-5 text-center text-xs text-slate-500">
-        CogniStream · Developer Flow-State & Cognitive Load Analytics
+      {/* FOOTER */}
+      <footer className="border-t border-slate-800 pt-6 text-center">
+        <p className="text-sm font-semibold text-slate-400">
+          CogniStream · Developer Flow-State & Cognitive Load Analytics
+        </p>
 
-        <br />
+        <p className="mt-2 text-xs text-slate-500">
+          Built with Python, FastAPI, React, Tailwind CSS and Tremor.
+        </p>
 
-        Indicators are inferred from simulated activity data, not direct
-        measurements of cognitive state.
+        <p className="mt-2 text-xs text-slate-600">
+          Indicators are inferred from simulated activity data, not direct
+          measurements of cognitive state or productivity.
+        </p>
       </footer>
 
     </main>
