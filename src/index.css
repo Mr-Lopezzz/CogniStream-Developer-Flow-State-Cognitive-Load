@@ -302,3 +302,175 @@ a:hover {
     width: 5px;
   }
 }
+
+/* ========================================
+   ANIMATED DATA FLOW CONNECTORS
+======================================== */
+
+.workflow-grid {
+  position: relative;
+}
+
+/* Desktop connectors */
+@media (min-width: 768px) {
+  .workflow-grid::before,
+  .workflow-grid::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 20px;
+    height: 3px;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      #22d3ee,
+      #60a5fa,
+      transparent
+    );
+    background-size: 200% 100%;
+    animation: dataFlow 1.8s linear infinite;
+  }
+
+  .workflow-grid::before {
+    left: calc(33.333% - 10px);
+  }
+
+  .workflow-grid::after {
+    left: calc(66.666% - 10px);
+    animation-delay: 0.9s;
+  }
+}
+
+@keyframes dataFlow {
+  0% {
+    background-position: 100% 0;
+    opacity: 0.35;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    background-position: -100% 0;
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-grid::before,
+  .workflow-grid::after {
+    animation: none !important;
+  }
+}
+/* ========================================
+   COGNISTREAM PROCESS CARD ANIMATIONS
+======================================== */
+
+.process-card {
+  position: relative;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease,
+    background 0.3s ease;
+}
+
+.process-card:hover {
+  transform: translateY(-7px);
+  border-color: rgba(34, 211, 238, 0.65);
+  box-shadow: 0 12px 30px rgba(34, 211, 238, 0.12);
+}
+
+.process-card:active {
+  transform: translateY(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-card {
+    transition: none;
+  }
+
+  .process-card:hover {
+    transform: none;
+  }
+}
+@media (max-width: 768px) {
+  body {
+    font-size: 13px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 5px;
+  }
+}
+/* ========================================
+   COGNISTREAM ANIMATIONS
+======================================== */
+
+/* Smooth entrance */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Floating effect */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Glowing pulse */
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(34, 211, 238, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(34, 211, 238, 0.4);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.8s ease-out both;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-up,
+  .animate-float,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+}
+
+/* Staggered workflow card entrance */
+.workflow-grid .workflow-card:nth-child(1) {
+  animation-delay: 0.15s;
+}
+
+.workflow-grid .workflow-card:nth-child(2) {
+  animation-delay: 0.35s;
+}
+
+.workflow-grid .workflow-card:nth-child(3) {
+  animation-delay: 0.55s;
+}

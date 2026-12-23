@@ -305,36 +305,43 @@ function App() {
 
   return (
     <main className="min-h-screen bg-[#090e1a] p-5 text-slate-100 md:p-8">
+  
+{/* HEADER */}
+<header className="mb-10 flex flex-col gap-6 border-b border-slate-800 pb-7 sm:flex-row sm:items-center sm:justify-between">
 
-      {/* HEADER */}
-      <header className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-center">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-blue-400">
-            Developer Intelligence Platform
-          </p>
+  {/* BRANDING */}
+  <div className="min-w-0">
+    <p className="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">
+      Developer Intelligence Platform
+    </p>
 
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-white md:text-4xl">
-            CogniStream
-          </h1>
+    <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+      CogniStream
+    </h1>
 
-          <p className="mt-2 text-sm text-slate-400">
-            Flow-State & Cognitive Load Analytics
-          </p>
-        </div>
+    <p className="mt-2 text-sm text-slate-400">
+      Flow-State & Cognitive Load Analytics
+    </p>
+  </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge color="emerald" size="lg">
-            API Connected · {developers.length} Developers
-          </Badge>
+  {/* HEADER ACTIONS */}
+  <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
 
-          <button
-            onClick={exportCSV}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
-          >
-            Download CSV Report
-          </button>
-        </div>
-      </header>
+    <div className="flex justify-center sm:justify-start">
+      <Badge color="emerald" size="lg">
+        API Connected · {developers.length} Developers
+      </Badge>
+    </div>
+
+    <button
+      onClick={exportCSV}
+      className="w-full rounded-lg border border-blue-500/40 bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition duration-200 hover:-translate-y-0.5 hover:bg-blue-500 sm:w-auto"
+    >
+      Download CSV Report
+    </button>
+
+  </div>
+</header>
 
       {/* PROJECT OVERVIEW */}
       <section className="mb-8 rounded-xl border border-slate-700/70 bg-slate-900/90 p-5 shadow-lg">
@@ -391,6 +398,95 @@ function App() {
           The current dataset is simulated. Flow blocks and cognitive-load
           values are analytical proxies, not direct or validated measurements
           of a person's mental state or productivity.
+        </p>
+      </section>
+
+
+      
+      {/* ANIMATED WORKFLOW */}
+      <section className="workflow-section mb-8 overflow-hidden rounded-xl border border-slate-700/70 bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950/40 p-6 shadow-lg">
+        <div className="mb-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-cyan-400">
+            Inside CogniStream
+          </p>
+          <h2 className="mt-2 text-xl font-bold text-white">
+            How CogniStream Works
+          </h2>
+          <p className="mt-2 text-sm text-slate-400">
+            From developer activity to meaningful analytical insights.
+          </p>
+        </div>
+
+        <div className="workflow-grid grid grid-cols-1 items-center gap-5 md:grid-cols-3">
+
+          {/* STEP 1 */}
+          <div className="workflow-card process-card animate-fade-in-up group rounded-xl border border-blue-500/30 bg-slate-800/70 p-6 text-center">
+            <div className="workflow-icon animate-float mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-500/15 text-3xl">
+              💻
+            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-blue-400">
+              Step 01
+            </p>
+            <h3 className="mt-2 text-lg font-bold text-white">
+              Activity Data
+            </h3>
+            <p className="mt-2 text-sm text-slate-400">
+              Captures coding, commits, meetings, messages and developer events.
+            </p>
+            <div className="mt-4 flex justify-center gap-1">
+              <span className="h-1.5 w-5 rounded-full bg-blue-400 animate-pulse animate-pulse-glow" />
+              <span className="h-1.5 w-5 rounded-full bg-blue-400 animate-pulse animate-pulse-glow [animation-delay:200ms]" />
+              <span className="h-1.5 w-5 rounded-full bg-blue-400 animate-pulse animate-pulse-glow [animation-delay:400ms]" />
+            </div>
+          </div>
+
+          {/* STEP 2 */}
+          <div className="workflow-card process-card animate-fade-in-up group rounded-xl border border-cyan-500/30 bg-slate-800/70 p-6 text-center">
+            <div className="workflow-icon animate-float mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-cyan-500/15 text-3xl">
+              🧠
+            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-cyan-400">
+              Step 02
+            </p>
+            <h3 className="mt-2 text-lg font-bold text-white">
+              Pattern Analysis
+            </h3>
+            <p className="mt-2 text-sm text-slate-400">
+              Analyses activity transitions, potential flow periods and load indicators.
+            </p>
+            <div className="mt-4 flex justify-center">
+              <span className="h-2 w-2 animate-ping animate-pulse-glow rounded-full bg-cyan-400" />
+            </div>
+          </div>
+
+          {/* STEP 3 */}
+          <div className="workflow-card process-card animate-fade-in-up group rounded-xl border border-violet-500/30 bg-slate-800/70 p-6 text-center">
+            <div className="workflow-icon animate-float mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-violet-500/15 text-3xl">
+              📊
+            </div>
+            <p className="text-xs font-bold uppercase tracking-widest text-violet-400">
+              Step 03
+            </p>
+            <h3 className="mt-2 text-lg font-bold text-white">
+              Dashboard Insights
+            </h3>
+            <p className="mt-2 text-sm text-slate-400">
+              Displays team performance, comparisons and analytical reports.
+            </p>
+            <div className="mt-4 flex justify-center gap-1 items-end">
+              <span className="h-3 w-2 rounded-sm bg-violet-400 animate-pulse animate-pulse-glow" />
+              <span className="h-5 w-2 rounded-sm bg-violet-400 animate-pulse animate-pulse-glow [animation-delay:200ms]" />
+              <span className="h-7 w-2 rounded-sm bg-violet-400 animate-pulse animate-pulse-glow [animation-delay:400ms]" />
+              <span className="h-4 w-2 rounded-sm bg-violet-400 animate-pulse animate-pulse-glow [animation-delay:600ms]" />
+            </div>
+          </div>
+
+        </div>
+
+        <p className="mt-6 text-center text-xs text-slate-500">
+          DATA COLLECTION <span className="text-cyan-400">→</span>
+          PATTERN DETECTION <span className="text-cyan-400">→</span>
+          ANALYTICAL INSIGHTS
         </p>
       </section>
 
